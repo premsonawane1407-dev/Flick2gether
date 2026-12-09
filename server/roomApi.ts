@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
+import { AccessToken } from 'livekit-server-sdk';
 import type { Plugin } from 'vite';
 
 type LobbyParticipantRecord = {
@@ -98,6 +99,7 @@ const roomCodeAlphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const previewClips = new Set(['preview-01', 'preview-02', 'preview-03', 'preview-04', 'preview-05']);
 const allowedReactions = new Set(['❤️', '😂', '😭', '😮', '👏', '🔥', '🍿']);
 let pendingWrite: Promise<void> = Promise.resolve();
+let liveKitEnvironment: Record<string, string | undefined> = {};
 
 function digest(value: string) {
   return createHash('sha256').update(value).digest('hex');
@@ -261,6 +263,45 @@ function theaterSnapshot(room: RoomRecord, viewerRole: 'host' | 'guest', partici
     pendingRequests: viewerRole === 'host' ? pendingRequests(room) : [],
     serverTime: new Date().toISOString(),
   };
+}
+
+async function createLiveKitToken(roomId: string, payload: unknown) {
+  const liveKitUrl = liveKitEnvironment.LIVEKIT_URL?.trim();
+  const apiKey = liveKitEnvironment.LIVEKIT_API_KEY?.trim();
+  const apiSecret = liveKitEnvironment.LIVEKIT_API_SECRET?.trim();
+  if (!liveKitUrl || !apiKey || !apiSecret) {
+    throw new ApiError('Live calls are not configured yet. Add the LiveKit server settings and restart the app.', 503);
+  }
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(liveKitUrl);
+  } catch {
+    throw new ApiError('The LiveKit server URL is invalid.', 503);
+  }
+  if (parsedUrl.protocol !== 'wss:' && parsedUrl.protocol !== 'https:') {
+    throw new ApiError('The LiveKit server URL must use a secure connection.', 503);
+  }
+  if (!payload || typeof payload !== 'object') throw new ApiError('Room access could not be checked.');
+  const values = payload as Record<string, unknown>;
+  const role = values.role;
+  const credential = values.credential;
+  const participantToken = values.participantToken;
+  if (role !== 'host' && role !== 'invite' && role !== 'code') throw new ApiError('This room access is invalid.', 403);
+
+  const rooms = await readRooms();
+  const room = rooms.find(candidate => candidate.id === roomId);
+  if (!room) throw new ApiError('This screening room is no longer available.', 404);
+  if (room.status !== 'active') {
+    throw new ApiError(isRoomClosed(room) ? 'This screening has ended.' : 'The host needs to start the screening before the call can connect.', isRoomClosed(room) ? 410 : 409);
+  }
+  const { participant } = authorizedTheaterParticipant(room, role, credential, participantToken);
+  const accessToken = new AccessToken(apiKey, apiSecret, {
+    identity: participant.id,
+    name: participant.displayName,
+    ttl: '4h',
+  });
+  accessToken.addGrant({ roomJoin: true, room: room.id, canPublish: true, canSubscribe: true });
+  return { url: liveKitUrl, token: await accessToken.toJwt() };
 }
 
 async function changeTheater(roomId: string, payload: unknown) {
@@ -742,6 +783,16 @@ const middleware: Middleware = (request, response, next) => {
     return;
   }
 
+  const liveKitMatch = url.pathname.match(/^\/api\/rooms\/([a-f0-9-]+)\/livekit-token$/i);
+  if (liveKitMatch && request.method === 'POST') {
+    const [, roomId] = liveKitMatch;
+    void readJson(request)
+      .then(payload => createLiveKitToken(roomId, payload))
+      .then(token => respond(response, 200, token))
+      .catch(error => respond(response, error instanceof ApiError ? error.status : 500, { message: error instanceof Error ? error.message : 'The call could not be connected.' }));
+    return;
+  }
+
   const theaterMatch = url.pathname.match(/^\/api\/rooms\/([a-f0-9-]+)\/theater$/i);
   if (theaterMatch && request.method === 'GET') {
     const [, roomId] = theaterMatch;
@@ -825,7 +876,8 @@ const middleware: Middleware = (request, response, next) => {
   next();
 };
 
-export function roomApi(): Plugin {
+export function roomApi(environment: Record<string, string | undefined> = {}): Plugin {
+  liveKitEnvironment = environment;
   return {
     name: 'flick2gether-room-api',
     configureServer(server) {

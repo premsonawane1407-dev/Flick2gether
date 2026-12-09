@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from './components/Icon';
 import { RoomDialog } from './components/RoomDialog';
 import { CinematicJourney } from './components/CinematicJourney';
 import { CreateRoomPage } from './pages/CreateRoomPage';
-import { RoomPage } from './pages/RoomPage';
 import { PreRoomLobbyPage } from './pages/PreRoomLobbyPage';
 import { WaitingRoomPage } from './pages/WaitingRoomPage';
 import { SessionEndedPage } from './pages/SessionEndedPage';
 import { SettingsPage } from './pages/SettingsPage';
+
+const RoomPage = lazy(() => import('./pages/RoomPage').then(module => ({ default: module.RoomPage })));
 
 function Brand({ home }: { home: boolean }) {
   return <a href={home ? '#top' : '/'} className="brand" aria-label="Flick2gether home"><span className="brand__seal">F<span>2</span></span><span className="brand__name">flick<span>2</span>gether</span></a>;
@@ -64,7 +65,7 @@ function App() {
           onCreateRoom={() => navigate('/create')}
           onJoinRoom={() => setJoinDialogOpen(true)}
           navigationRef={navigationRef}
-        /> : pathname === '/create' ? <CreateRoomPage onHome={() => navigate('/')} onEnterRoom={navigate} /> : pathname === '/settings' ? <SettingsPage onHome={() => navigate('/')} /> : lobbyMatch ? <PreRoomLobbyPage roomId={lobbyMatch[1]} onHome={() => navigate('/')} onEnterRoom={navigate} /> : waitingMatch ? <WaitingRoomPage roomId={waitingMatch[1]} onHome={() => navigate('/')} onNavigate={navigate} /> : endedMatch ? <SessionEndedPage roomId={endedMatch[1]} onHome={() => navigate('/')} onNavigate={navigate} /> : roomMatch ? <RoomPage roomId={roomMatch[1]} onHome={() => navigate('/')} onLobby={navigate} /> : <section className="route-not-found"><p className="eyebrow">Flick2gether</p><h1>This scene isn’t here.</h1><button className="ticket-button ticket-button--light" type="button" onClick={() => navigate('/')}>Back to the homepage <Icon name="arrow" /></button></section>}
+        /> : pathname === '/create' ? <CreateRoomPage onHome={() => navigate('/')} onEnterRoom={navigate} /> : pathname === '/settings' ? <SettingsPage onHome={() => navigate('/')} /> : lobbyMatch ? <PreRoomLobbyPage roomId={lobbyMatch[1]} onHome={() => navigate('/')} onEnterRoom={navigate} /> : waitingMatch ? <WaitingRoomPage roomId={waitingMatch[1]} onHome={() => navigate('/')} onNavigate={navigate} /> : endedMatch ? <SessionEndedPage roomId={endedMatch[1]} onHome={() => navigate('/')} onNavigate={navigate} /> : roomMatch ? <Suspense fallback={<section className="theater-entry" aria-label="Opening screening room" aria-live="polite"><span className="create-spinner" /></section>}><RoomPage roomId={roomMatch[1]} onHome={() => navigate('/')} onLobby={navigate} /></Suspense> : <section className="route-not-found"><p className="eyebrow">Flick2gether</p><h1>This scene isn’t here.</h1><button className="ticket-button ticket-button--light" type="button" onClick={() => navigate('/')}>Back to the homepage <Icon name="arrow" /></button></section>}
       </main>
       <RoomDialog
         open={joinDialogOpen}

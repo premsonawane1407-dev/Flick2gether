@@ -275,3 +275,20 @@ export async function updateTheater(input: {
   });
   return readResponse<TheaterState>(response);
 }
+
+export async function getLiveKitToken(input: {
+  roomId: string;
+  access: LobbyAccess;
+  participantToken: string;
+}) {
+  const response = await fetch(`/api/rooms/${encodeURIComponent(input.roomId)}/livekit-token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      role: input.access.type,
+      credential: input.access.credential,
+      participantToken: input.participantToken,
+    }),
+  });
+  return readResponse<{ url: string; token: string }>(response);
+}

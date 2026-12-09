@@ -330,6 +330,8 @@ export function useLobbyMedia() {
   return {
     videoRef,
     speakerAudioRef,
+    cameraStream,
+    microphoneStream,
     cameraEnabled,
     microphoneEnabled,
     cameraStatus,
