@@ -73,6 +73,7 @@ type RoomRecord = {
 type RequestLike = {
   method?: string;
   url?: string;
+  body?: unknown;
   headers: Record<string, string | string[] | undefined>;
   on: (event: 'data', callback: (chunk: Uint8Array) => void) => RequestLike;
   once: (event: 'end' | 'error', callback: (error?: unknown) => void) => RequestLike;
@@ -87,6 +88,9 @@ type ResponseLike = {
 type Next = (error?: Error) => void;
 type Middleware = (request: RequestLike, response: ResponseLike, next: Next) => void;
 
+export type RoomApiRequest = RequestLike;
+export type RoomApiResponse = ResponseLike;
+
 class ApiError extends Error {
   constructor(message: string, readonly status = 400) {
     super(message);
@@ -99,7 +103,13 @@ const roomCodeAlphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const previewClips = new Set(['preview-01', 'preview-02', 'preview-03', 'preview-04', 'preview-05']);
 const allowedReactions = new Set(['❤️', '😂', '😭', '😮', '👏', '🔥', '🍿']);
 let pendingWrite: Promise<void> = Promise.resolve();
-let liveKitEnvironment: Record<string, string | undefined> = {};
+let roomApiEnvironment: Record<string, string | undefined> = {};
+
+class SupabaseStorageError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
 
 function digest(value: string) {
   return createHash('sha256').update(value).digest('hex');
@@ -111,36 +121,126 @@ function matchesDigest(value: string, expected: string) {
   return actualBuffer.length === expectedBuffer.length && timingSafeEqual(actualBuffer, expectedBuffer);
 }
 
+function roomStorageMode(): 'local' | 'supabase' {
+  const supabaseUrl = roomApiEnvironment.SUPABASE_URL?.trim();
+  const secretKey = roomApiEnvironment.SUPABASE_SECRET_KEY?.trim() || roomApiEnvironment.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (supabaseUrl && secretKey) return 'supabase';
+  if (supabaseUrl || secretKey || roomApiEnvironment.VERCEL === '1' || roomApiEnvironment.VERCEL_ENV) {
+    throw new ApiError('Room storage is not configured. Add SUPABASE_URL and SUPABASE_SECRET_KEY to the Vercel environment, then redeploy.', 503);
+  }
+  return 'local';
+}
+
+function normalizeRoom(record: RoomRecord): RoomRecord {
+  const expiresAt = record.expiresAt || new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString();
+  const expired = (record.status === 'lobby' || record.status === 'active') && Date.parse(expiresAt) <= Date.now();
+  return {
+    ...record,
+    participants: Array.isArray(record.participants) ? record.participants.map(participant => ({
+      ...participant,
+      admission: participant.admission || 'admitted',
+    })) : [],
+    status: expired ? 'expired' : record.status || 'lobby',
+    requiresApproval: record.requiresApproval === true,
+    expiresAt,
+    endedAt: expired ? expiresAt : record.endedAt,
+    endReason: expired ? 'expired' : record.endReason,
+    playback: expired ? { ...(record.playback || { sourceId: null, status: 'paused' as const, position: 0, updatedAt: expiresAt, revision: 0 }), status: 'paused' as const, updatedAt: expiresAt } : record.playback || { sourceId: null, status: 'paused', position: 0, updatedAt: new Date().toISOString(), revision: 0 },
+    messages: Array.isArray(record.messages) ? record.messages : [],
+    reactions: Array.isArray(record.reactions) ? record.reactions : [],
+  };
+}
+
+function supabaseConfig() {
+  const url = roomApiEnvironment.SUPABASE_URL?.trim().replace(/\/+$/, '');
+  const key = roomApiEnvironment.SUPABASE_SECRET_KEY?.trim() || roomApiEnvironment.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!url || !key) throw new ApiError('Room storage is not configured. Add SUPABASE_URL and SUPABASE_SECRET_KEY to the Vercel environment, then redeploy.', 503);
+  return { url, key };
+}
+
+async function supabaseRequest(path: string, init: { method?: string; body?: string; headers?: Record<string, string> } = {}) {
+  const { url, key } = supabaseConfig();
+  const headers: Record<string, string> = { apikey: key, Accept: 'application/json', ...init.headers };
+  // New sb_secret keys are sent as apikey only; legacy JWT service-role keys also need Bearer auth.
+  if (!key.startsWith('sb_secret_')) headers.Authorization = `Bearer ${key}`;
+  if (init.body !== undefined) headers['Content-Type'] = 'application/json';
+  let response: Response;
+  try {
+    response = await fetch(`${url}/rest/v1/${path}`, { method: init.method || 'GET', headers, body: init.body });
+  } catch {
+    throw new ApiError('Room storage could not be reached. Check the Supabase URL and Vercel environment variables.', 503);
+  }
+  const body = await response.text();
+  if (!response.ok) {
+    if (response.status === 409) throw new SupabaseStorageError(409, body);
+    throw new ApiError(`Room storage request failed (${response.status}). Check the Supabase table setup.`, 503);
+  }
+  if (!body) return null;
+  try {
+    return JSON.parse(body) as unknown;
+  } catch {
+    throw new ApiError('Room storage returned an invalid response. Check the Supabase table setup.', 503);
+  }
+}
+
+async function createSupabaseRoom(room: RoomRecord) {
+  await supabaseRequest('flick_rooms', {
+    method: 'POST',
+    headers: { Prefer: 'return=minimal' },
+    body: JSON.stringify({ id: room.id, room_code: room.roomCode, version: 0, data: room, expires_at: room.expiresAt }),
+  });
+}
+
+async function getSupabaseRoom(roomId: string): Promise<{ room: RoomRecord; version: number } | null> {
+  const params = new URLSearchParams({ id: `eq.${roomId}`, select: 'data,version', limit: '1' });
+  const result = await supabaseRequest(`flick_rooms?${params.toString()}`);
+  if (!Array.isArray(result)) throw new ApiError('Room storage returned an invalid room record.', 503);
+  const row = (result as Array<{ data?: RoomRecord; version?: number }>)[0];
+  if (!row?.data || typeof row.version !== 'number') return null;
+  return { room: normalizeRoom(row.data), version: row.version };
+}
+
+async function replaceSupabaseRoom(room: RoomRecord, expectedVersion: number) {
+  const params = new URLSearchParams({ id: `eq.${room.id}`, version: `eq.${expectedVersion}`, select: 'id' });
+  const result = await supabaseRequest(`flick_rooms?${params.toString()}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=representation' },
+    body: JSON.stringify({ room_code: room.roomCode, data: room, expires_at: room.expiresAt, version: expectedVersion + 1 }),
+  });
+  return Array.isArray(result) && result.length > 0;
+}
+
 async function readRooms(): Promise<RoomRecord[]> {
+  if (roomStorageMode() !== 'local') throw new ApiError('Use a room-specific query when Supabase storage is enabled.', 500);
   try {
     const contents = await readFile(databasePath, 'utf8');
     const parsed: unknown = JSON.parse(contents);
-    return Array.isArray(parsed) ? parsed.map((room) => {
-      const record = room as RoomRecord;
-      const expiresAt = record.expiresAt || new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString();
-      const expired = (record.status === 'lobby' || record.status === 'active') && Date.parse(expiresAt) <= Date.now();
-      return {
-      ...record,
-      participants: Array.isArray(record.participants) ? record.participants.map(participant => ({
-        ...participant,
-        admission: participant.admission || 'admitted',
-      })) : [],
-      status: expired ? 'expired' : record.status || 'lobby',
-      requiresApproval: record.requiresApproval === true,
-      expiresAt,
-      endedAt: expired ? expiresAt : record.endedAt,
-      endReason: expired ? 'expired' : record.endReason,
-      playback: expired ? { ...(record.playback || { sourceId: null, status: 'paused' as const, position: 0, updatedAt: expiresAt, revision: 0 }), status: 'paused' as const, updatedAt: expiresAt } : record.playback || { sourceId: null, status: 'paused', position: 0, updatedAt: new Date().toISOString(), revision: 0 },
-      messages: Array.isArray(record.messages) ? record.messages : [],
-      reactions: Array.isArray(record.reactions) ? record.reactions : [],
-    };
-    }) : [];
+    return Array.isArray(parsed) ? parsed.map(room => normalizeRoom(room as RoomRecord)) : [];
   } catch {
     return [];
   }
 }
 
+async function readRoomById(roomId: string): Promise<RoomRecord | null> {
+  if (roomStorageMode() === 'supabase') return (await getSupabaseRoom(roomId))?.room || null;
+  return (await readRooms()).find(room => room.id === roomId) || null;
+}
+
+async function readRoomByCode(roomCode: string): Promise<RoomRecord | null> {
+  if (roomStorageMode() === 'supabase') {
+    const normalizedCode = roomCode.replace(/-/g, '').toUpperCase();
+    const canonicalCode = `${normalizedCode.slice(0, 3)}-${normalizedCode.slice(3)}`;
+    const params = new URLSearchParams({ room_code: `eq.${canonicalCode}`, select: 'data', limit: '1' });
+    const result = await supabaseRequest(`flick_rooms?${params.toString()}`);
+    if (!Array.isArray(result)) throw new ApiError('Room storage returned an invalid room lookup.', 503);
+    const row = (result as Array<{ data?: RoomRecord }>)[0];
+    return row?.data && typeof row.data === 'object' ? normalizeRoom(row.data) : null;
+  }
+  return (await readRooms()).find(room => room.roomCode.replace(/-/g, '').toUpperCase() === roomCode.replace(/-/g, '').toUpperCase()) || null;
+}
+
 async function saveRooms(rooms: RoomRecord[]) {
+  if (roomStorageMode() !== 'local') throw new ApiError('Room changes must use the Supabase transactional update path.', 500);
   await mkdir(dirname(databasePath), { recursive: true });
   await writeFile(databasePath, JSON.stringify(rooms, null, 2), 'utf8');
 }
@@ -205,6 +305,15 @@ function participantView(participant: LobbyParticipantRecord) {
 }
 
 async function changeRoom<T>(roomId: string, change: (room: RoomRecord) => T | Promise<T>): Promise<T> {
+  if (roomStorageMode() === 'supabase') {
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      const stored = await getSupabaseRoom(roomId);
+      if (!stored) throw new ApiError('This room is no longer available.', 404);
+      const result = await change(stored.room);
+      if (await replaceSupabaseRoom(stored.room, stored.version)) return result;
+    }
+    throw new ApiError('This room changed at the same time as another request. Please try again.', 409);
+  }
   let result!: T;
   const operation = pendingWrite.then(async () => {
     const rooms = await readRooms();
@@ -266,9 +375,9 @@ function theaterSnapshot(room: RoomRecord, viewerRole: 'host' | 'guest', partici
 }
 
 async function createLiveKitToken(roomId: string, payload: unknown) {
-  const liveKitUrl = liveKitEnvironment.LIVEKIT_URL?.trim();
-  const apiKey = liveKitEnvironment.LIVEKIT_API_KEY?.trim();
-  const apiSecret = liveKitEnvironment.LIVEKIT_API_SECRET?.trim();
+  const liveKitUrl = roomApiEnvironment.LIVEKIT_URL?.trim();
+  const apiKey = roomApiEnvironment.LIVEKIT_API_KEY?.trim();
+  const apiSecret = roomApiEnvironment.LIVEKIT_API_SECRET?.trim();
   if (!liveKitUrl || !apiKey || !apiSecret) {
     throw new ApiError('Live calls are not configured yet. Add the LiveKit server settings and restart the app.', 503);
   }
@@ -288,8 +397,7 @@ async function createLiveKitToken(roomId: string, payload: unknown) {
   const participantToken = values.participantToken;
   if (role !== 'host' && role !== 'invite' && role !== 'code') throw new ApiError('This room access is invalid.', 403);
 
-  const rooms = await readRooms();
-  const room = rooms.find(candidate => candidate.id === roomId);
+  const room = await readRoomById(roomId);
   if (!room) throw new ApiError('This screening room is no longer available.', 404);
   if (room.status !== 'active') {
     throw new ApiError(isRoomClosed(room) ? 'This screening has ended.' : 'The host needs to start the screening before the call can connect.', isRoomClosed(room) ? 410 : 409);
@@ -564,6 +672,23 @@ async function validateRoomRejoin(roomId: string, payload: unknown) {
 }
 
 function readJson(request: RequestLike) {
+  if (request.body !== undefined) {
+    if (typeof request.body === 'string') {
+      try {
+        return Promise.resolve(JSON.parse(request.body) as unknown);
+      } catch {
+        return Promise.reject(new Error('The request body must be valid JSON.'));
+      }
+    }
+    if (request.body instanceof Uint8Array) {
+      try {
+        return Promise.resolve(JSON.parse(new TextDecoder().decode(request.body)) as unknown);
+      } catch {
+        return Promise.reject(new Error('The request body must be valid JSON.'));
+      }
+    }
+    return Promise.resolve(request.body);
+  }
   return new Promise<unknown>((resolveBody, reject) => {
     const chunks: Uint8Array[] = [];
     request.on('data', chunk => chunks.push(chunk));
@@ -597,7 +722,14 @@ function safeOrigin(request: RequestLike) {
   }
   const hostHeader = request.headers.host;
   const host = Array.isArray(hostHeader) ? hostHeader[0] : hostHeader;
-  return `http://${host || 'localhost:5173'}`;
+  const forwardedProtocolHeader = request.headers['x-forwarded-proto'];
+  const forwardedProtocol = (Array.isArray(forwardedProtocolHeader) ? forwardedProtocolHeader[0] : forwardedProtocolHeader)?.split(',')[0].trim();
+  const protocol = forwardedProtocol === 'https' || forwardedProtocol === 'http'
+    ? forwardedProtocol
+    : roomApiEnvironment.VERCEL
+      ? 'https'
+      : 'http';
+  return `${protocol}://${host || 'localhost:5173'}`;
 }
 
 async function createRoom(payload: unknown, origin: string) {
@@ -614,37 +746,52 @@ async function createRoom(payload: unknown, origin: string) {
   const requiresApproval = values.requiresApproval === true;
 
   let created!: { room: RoomRecord; inviteToken: string; hostToken: string };
-  const operation = pendingWrite.then(async () => {
-    const rooms = await readRooms();
-    let roomCode = makeRoomCode();
-    for (let attempt = 0; rooms.some(room => room.roomCode === roomCode) && attempt < 8; attempt += 1) roomCode = makeRoomCode();
-    if (rooms.some(room => room.roomCode === roomCode)) throw new Error('We couldn’t reserve a room code. Please try again.');
-    const inviteToken = randomBytes(24).toString('base64url');
-    const hostToken = randomBytes(24).toString('base64url');
-    const room: RoomRecord = {
-      id: randomUUID(),
-      roomCode,
-      name,
-      privacy: 'private',
-      maxParticipants,
-      allowCodeJoin,
-      requiresApproval,
-      expiresAt: new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString(),
-      inviteTokenHash: digest(inviteToken),
-      hostTokenHash: digest(hostToken),
-      hostParticipantId: randomUUID(),
-      participants: [],
-      status: 'lobby',
-      createdAt: new Date().toISOString(),
-      playback: { sourceId: null, status: 'paused', position: 0, updatedAt: new Date().toISOString(), revision: 0 },
-      messages: [],
-      reactions: [],
-    };
-    await saveRooms([...rooms, room]);
-    created = { room, inviteToken, hostToken };
-  });
-  pendingWrite = operation.then(() => undefined, () => undefined);
-  await operation;
+  const storageMode = roomStorageMode();
+  const persist = async () => {
+    const rooms = storageMode === 'local' ? await readRooms() : [];
+    for (let attempt = 0; attempt < 9; attempt += 1) {
+      const roomCode = makeRoomCode();
+      if (rooms.some(room => room.roomCode === roomCode)) continue;
+      const inviteToken = randomBytes(24).toString('base64url');
+      const hostToken = randomBytes(24).toString('base64url');
+      const now = new Date().toISOString();
+      const room: RoomRecord = {
+        id: randomUUID(),
+        roomCode,
+        name,
+        privacy: 'private',
+        maxParticipants,
+        allowCodeJoin,
+        requiresApproval,
+        expiresAt: new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString(),
+        inviteTokenHash: digest(inviteToken),
+        hostTokenHash: digest(hostToken),
+        hostParticipantId: randomUUID(),
+        participants: [],
+        status: 'lobby',
+        createdAt: now,
+        playback: { sourceId: null, status: 'paused', position: 0, updatedAt: now, revision: 0 },
+        messages: [],
+        reactions: [],
+      };
+      try {
+        if (storageMode === 'supabase') await createSupabaseRoom(room);
+        else await saveRooms([...rooms, room]);
+        created = { room, inviteToken, hostToken };
+        return;
+      } catch (cause) {
+        if (storageMode !== 'supabase' || !(cause instanceof SupabaseStorageError) || cause.status !== 409) throw cause;
+      }
+    }
+    throw new ApiError('We couldn’t reserve a room code. Please try again.', 503);
+  };
+  if (storageMode === 'local') {
+    const operation = pendingWrite.then(persist);
+    pendingWrite = operation.then(() => undefined, () => undefined);
+    await operation;
+  } else {
+    await persist();
+  }
 
   const invitation = new URL(`/room/${created.room.id}/lobby?invite=${encodeURIComponent(created.inviteToken)}`, origin);
   const invitationUrl = invitation.toString();
@@ -682,8 +829,7 @@ const middleware: Middleware = (request, response, next) => {
     const [, roomId] = endedMatch;
     const role = url.searchParams.has('host') ? 'host' : url.searchParams.has('invite') ? 'invite' : 'code';
     const credential = url.searchParams.get(role) || '';
-    void readRooms().then(rooms => {
-      const room = rooms.find(candidate => candidate.id === roomId);
+    void readRoomById(roomId).then(room => {
       if (!room) throw new ApiError('This room is no longer available.', 404);
       const viewerRole = getRoomAccess(room, role, credential);
       if (!viewerRole) throw new ApiError('This room access is invalid. Reopen the invitation shared by the host.', 403);
@@ -716,8 +862,7 @@ const middleware: Middleware = (request, response, next) => {
     const role = url.searchParams.has('host') ? 'host' : url.searchParams.has('invite') ? 'invite' : 'code';
     const credential = url.searchParams.get(role) || '';
     const token = url.searchParams.get('participantToken') || '';
-    void readRooms().then(rooms => {
-      const room = rooms.find(candidate => candidate.id === roomId);
+    void readRoomById(roomId).then(room => {
       if (!room) throw new ApiError('This room is no longer available.', 404);
       if (getRoomAccess(room, role, credential) !== 'guest') throw new ApiError('Only an invited guest can use this waiting room.', 403);
       const participant = room.participants.find(candidate => candidate.role === 'guest' && candidate.participantTokenHash && matchesDigest(token, candidate.participantTokenHash));
@@ -746,8 +891,7 @@ const middleware: Middleware = (request, response, next) => {
   const lobbyMatch = url.pathname.match(/^\/api\/rooms\/([a-f0-9-]+)\/lobby$/i);
   if (lobbyMatch && request.method === 'GET') {
     const [, roomId] = lobbyMatch;
-    void readRooms().then((rooms) => {
-      const room = rooms.find((candidate) => candidate.id === roomId);
+    void readRoomById(roomId).then((room) => {
       if (!room) {
         respond(response, 404, { message: 'This screening room is no longer available.' });
         return;
@@ -799,8 +943,7 @@ const middleware: Middleware = (request, response, next) => {
     const role = url.searchParams.has('host') ? 'host' : url.searchParams.has('invite') ? 'invite' : 'code';
     const credential = url.searchParams.get(role) || '';
     const participantToken = url.searchParams.get('participantToken') || '';
-    void readRooms().then(rooms => {
-      const room = rooms.find(candidate => candidate.id === roomId);
+    void readRoomById(roomId).then(room => {
       if (!room) throw new ApiError('This screening room is no longer available.', 404);
       const { viewerRole, participant } = authorizedTheaterParticipant(room, role, credential, participantToken);
       respond(response, 200, theaterSnapshot(room, viewerRole, participant));
@@ -819,8 +962,7 @@ const middleware: Middleware = (request, response, next) => {
   const roomId = url.pathname.match(/^\/api\/rooms\/([a-f0-9-]+)$/i)?.[1];
   if (roomId && request.method === 'GET') {
     const invite = url.searchParams.get('invite') || '';
-    void readRooms().then(rooms => {
-      const room = rooms.find(candidate => candidate.id === roomId);
+    void readRoomById(roomId).then(room => {
       if (!room || !invite || !matchesDigest(invite, room.inviteTokenHash)) {
         respond(response, 404, { message: 'This invitation is invalid or the room is no longer available.' });
         return;
@@ -849,8 +991,11 @@ const middleware: Middleware = (request, response, next) => {
   const roomCode = url.pathname.match(/^\/api\/rooms\/code\/([a-z0-9-]+)$/i)?.[1];
   if (roomCode && request.method === 'GET') {
     const normalizedCode = roomCode.replace(/-/g, '').toUpperCase();
-    void readRooms().then(rooms => {
-      const room = rooms.find(candidate => candidate.roomCode.replace(/-/g, '') === normalizedCode && candidate.allowCodeJoin);
+    void readRoomByCode(normalizedCode).then(room => {
+      if (room && !room.allowCodeJoin) {
+        respond(response, 404, { message: 'That code is invalid, or this room only accepts invitation links.' });
+        return;
+      }
       if (!room) {
         respond(response, 404, { message: 'That code is invalid, or this room only accepts invitation links.' });
         return;
@@ -876,8 +1021,31 @@ const middleware: Middleware = (request, response, next) => {
   next();
 };
 
+export function setRoomApiEnvironment(environment: Record<string, string | undefined>) {
+  roomApiEnvironment = environment;
+}
+
+export function handleRoomApiRequest(request: RoomApiRequest, response: RoomApiResponse): Promise<void> {
+  return new Promise((resolve) => {
+    const originalEnd = response.end.bind(response);
+    let completed = false;
+    response.end = (body?: string) => {
+      originalEnd(body);
+      if (!completed) {
+        completed = true;
+        resolve();
+      }
+    };
+    try {
+      middleware(request, response, () => respond(response, 404, { message: 'This room API route does not exist.' }));
+    } catch (error) {
+      respond(response, 500, { message: error instanceof Error ? error.message : 'The room API request could not be completed.' });
+    }
+  });
+}
+
 export function roomApi(environment: Record<string, string | undefined> = {}): Plugin {
-  liveKitEnvironment = environment;
+  setRoomApiEnvironment(environment);
   return {
     name: 'flick2gether-room-api',
     configureServer(server) {

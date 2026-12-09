@@ -3,8 +3,11 @@ import react from '@vitejs/plugin-react';
 import { roomApi } from './server/roomApi';
 
 export default defineConfig(({ mode }) => {
-  const liveKitEnvironment = loadEnv(mode, '.', 'LIVEKIT_');
+  const serverEnvironment = {
+    ...loadEnv(mode, '.', 'LIVEKIT_'),
+    ...loadEnv(mode, '.', 'SUPABASE_'),
+  };
   return {
-    plugins: [react(), roomApi(liveKitEnvironment)],
+    plugins: [react(), roomApi(serverEnvironment)],
   };
 });

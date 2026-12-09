@@ -8,7 +8,7 @@ A private movie room for watching together, with room chat, live camera and micr
 npm install
 ```
 
-Copy `.env.example` to `.env.local` and set the three LiveKit server values. Keep the API secret on the server; never use a `VITE_` prefix for it.
+Copy `.env.example` to `.env.local` and set the LiveKit server values to enable calls. Local room state uses `.local-data/rooms.json` unless the Supabase values are also configured. Keep all secret keys server-side; never use a `VITE_` prefix for them.
 
 ```sh
 npm run dev
@@ -22,7 +22,16 @@ The host chooses a video, audio file, image, or folder from the room's media pan
 npm run build
 ```
 
-The current room API is mounted by Vite's development and preview servers. It stores room state in `.local-data/rooms.json` for a single-server prototype. A public deployment needs a persistent, shared room database and a production API host; a static-only site host cannot issue LiveKit tokens or serve the room API.
+## Deploy to Vercel
+
+Vercel serves the frontend statically and runs the catch-all `/api/*` route as a serverless function. Room state must use shared persistent storage there; the local JSON file is only for development.
+
+1. Create a Supabase project and apply [`supabase/migrations/20261209000000_flick_rooms.sql`](supabase/migrations/20261209000000_flick_rooms.sql) in its SQL editor (or with the Supabase CLI).
+2. In Vercel Project Settings → Environment Variables, add `SUPABASE_URL` and `SUPABASE_SECRET_KEY`. Use the new `sb_secret_...` key from Supabase; keep it server-side.
+3. Add `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` to Vercel as well if you want camera, microphone, and local-file tracks in rooms.
+4. Redeploy the Vercel project.
+
+The Supabase table stores room metadata, access-token hashes, participant state, chat, and playback state. It does not store movie files. Per-room updates use a version check to avoid overwriting a concurrent room change.
 
 ## Browser notes
 
