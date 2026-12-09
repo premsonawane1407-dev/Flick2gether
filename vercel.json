@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/api/rooms/:f2resource/:f2action",
+      "destination": "/api/rooms"
+    },
+    {
       "source": "/create",
       "destination": "/index.html"
     },

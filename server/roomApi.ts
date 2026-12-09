@@ -1023,6 +1023,15 @@ export function setRoomApiEnvironment(environment: Record<string, string | undef
 }
 
 export async function handleRoomApiWebRequest(request: Request): Promise<Response> {
+  const requestUrl = new URL(request.url);
+  const routedResource = requestUrl.searchParams.get('f2resource');
+  const routedAction = requestUrl.searchParams.get('f2action');
+  if (routedResource && routedAction) {
+    requestUrl.pathname = `/api/rooms/${encodeURIComponent(routedResource)}/${encodeURIComponent(routedAction)}`;
+    requestUrl.searchParams.delete('f2resource');
+    requestUrl.searchParams.delete('f2action');
+  }
+
   let body: unknown = null;
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     const text = await request.text();
@@ -1037,10 +1046,10 @@ export async function handleRoomApiWebRequest(request: Request): Promise<Respons
 
   const headers: RequestLike['headers'] = {};
   request.headers.forEach((value, key) => { headers[key] = value; });
-  headers.host ||= new URL(request.url).host;
+  headers.host ||= requestUrl.host;
   const requestLike: RequestLike = {
     method: request.method,
-    url: request.url,
+    url: requestUrl.toString(),
     body,
     headers,
     on() { return this; },
