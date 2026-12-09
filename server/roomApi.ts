@@ -83,14 +83,10 @@ type ResponseLike = {
   statusCode: number;
   setHeader: (name: string, value: string) => void;
   end: (body?: string) => void;
-  once: (event: 'finish' | 'close', callback: () => void) => ResponseLike;
 };
 
 type Next = (error?: Error) => void;
 type Middleware = (request: RequestLike, response: ResponseLike, next: Next) => void;
-
-export type RoomApiRequest = RequestLike;
-export type RoomApiResponse = ResponseLike;
 
 class ApiError extends Error {
   constructor(message: string, readonly status = 400) {
@@ -1026,21 +1022,51 @@ export function setRoomApiEnvironment(environment: Record<string, string | undef
   roomApiEnvironment = environment;
 }
 
-export function handleRoomApiRequest(request: RoomApiRequest, response: RoomApiResponse): Promise<void> {
-  return new Promise((resolve) => {
-    let completed = false;
-    const finish = () => {
-      if (!completed) {
-        completed = true;
-        resolve();
+export async function handleRoomApiWebRequest(request: Request): Promise<Response> {
+  let body: unknown = null;
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    const text = await request.text();
+    if (text) {
+      try {
+        body = JSON.parse(text) as unknown;
+      } catch {
+        return Response.json({ message: 'The request body must be valid JSON.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
       }
+    }
+  }
+
+  const headers: RequestLike['headers'] = {};
+  request.headers.forEach((value, key) => { headers[key] = value; });
+  headers.host ||= new URL(request.url).host;
+  const requestLike: RequestLike = {
+    method: request.method,
+    url: request.url,
+    body,
+    headers,
+    on() { return this; },
+    once() { return this; },
+  };
+
+  return new Promise((resolveResponse) => {
+    let complete = false;
+    let statusCode = 200;
+    const responseHeaders = new Headers();
+    const completeResponse = (content = '') => {
+      if (complete) return;
+      complete = true;
+      resolveResponse(new Response(content, { status: statusCode, headers: responseHeaders }));
     };
-    response.once('finish', finish);
-    response.once('close', finish);
+    const responseLike: ResponseLike = {
+      get statusCode() { return statusCode; },
+      set statusCode(value: number) { statusCode = value; },
+      setHeader(name, value) { responseHeaders.set(name, value); },
+      end(content) { completeResponse(content); },
+    };
+
     try {
-      middleware(request, response, () => respond(response, 404, { message: 'This room API route does not exist.' }));
+      middleware(requestLike, responseLike, () => respond(responseLike, 404, { message: 'This room API route does not exist.' }));
     } catch (error) {
-      respond(response, 500, { message: error instanceof Error ? error.message : 'The room API request could not be completed.' });
+      respond(responseLike, 500, { message: error instanceof Error ? error.message : 'The room API request could not be completed.' });
     }
   });
 }
