@@ -117,7 +117,14 @@ export type CreatedRoom = {
 };
 
 async function readResponse<T>(response: Response): Promise<T> {
-  const payload = await response.json() as T | { message?: string };
+  const body = await response.text();
+  let payload: unknown;
+  try {
+    payload = body ? JSON.parse(body) as unknown : {};
+  } catch {
+    const message = `The room service returned a non-JSON response (HTTP ${response.status}). Make sure this deployment includes the /api/rooms backend; a static page host alone cannot create rooms.`;
+    throw new Error(message);
+  }
   if (!response.ok) {
     const message = payload && typeof payload === 'object' && 'message' in payload && typeof payload.message === 'string'
       ? payload.message
