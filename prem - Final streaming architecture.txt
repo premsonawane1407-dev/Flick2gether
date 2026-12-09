@@ -1,0 +1,67 @@
+Final streaming architecture for your 10-person movie room
+With a maximum of 10 participants and 5 simultaneous cameras, I recommend a hybrid streaming architecture: the host's movie is distributed through a media server, while cameras and microphones use WebRTC.
+This gives you the movie-first experience you want, without making the host's computer responsible for sending every video stream to every friend.
+The architecture will support your first version and leave room for increasing the room size later.
+1. The architecture
+Host's device
+Local movie file + camera + microphone
+Web application server
+Room creation, participants, permissions, playback synchronization
+Movie streaming
+WebRTC or media relay
+Camera streaming
+WebRTC SFU
+Up to 9 other participants
+Receive the movie and selected camera feeds
+The application server and media server have different jobs. The application server manages the room; the media server moves audio and video between devices.
+2. Movie streaming: use a WebRTC media server
+The host selects a local video file. The browser reads it and publishes it as a live video stream to a media server. The server distributes the stream to the other participants.
+For this project, I recommend using an SFU (Selective Forwarding Unit) media server. It receives a stream from the host and forwards it to the viewers without having to decode and re-encode the entire movie for each person.
+This is more efficient than having the host send a separate video stream directly to every participant.
+One important detail: the movie should be treated as a continuous media stream, not as a file that every participant independently downloads and plays. This makes it easier to synchronize the movie and keep playback consistent.
+3. Camera and microphone streaming
+Use WebRTC with an SFU for the meeting system as well.
+With 5 cameras enabled, the system would work like this:
+	• Each camera-enabled participant sends one camera stream and one microphone stream to the SFU.
+	• The SFU forwards the appropriate streams to the other participants.
+	• Participants without cameras can still watch the movie and hear everyone.
+	• When a camera is disabled, its video stream stops being transmitted.
+A camera-enabled participant could receive up to 4 other camera feeds. This is important because your website should not send all 5 camera streams to every device when the user is only watching the movie.
+You can also dynamically reduce camera quality when the meeting panel is hidden.
+4. Recommended technology stack
+I would use the following stack for your first version:
+Component	Technology
+Frontend	React + TypeScript
+Backend	Node.js + TypeScript
+Room events	Socket.IO
+Media server	LiveKit
+Database	PostgreSQL
+Authentication	Email or Google login
+Deployment	Cloud hosting for the application and media server
+LiveKit is a good choice because it already provides WebRTC media distribution, participant management, and camera/microphone controls. You do not need to build your own SFU from scratch.
+The application server can use Socket.IO to send playback commands such as play, pause, and seek to every participant.
+5. The movie synchronization system
+The movie player needs its own synchronization logic.
+The host's player is the source of truth. Whenever the host presses play, pauses, or seeks, the browser sends an event to the application server. The server broadcasts the event to the room.
+For example:
+{
+  "event": "playback",
+  "action": "seek",
+  "position": 1250.5
+}
+The position is measured in seconds. Every participant's player seeks to that position.
+You should also periodically send the current playback position so that viewers who reconnect can synchronize with the host.
+6. Bandwidth and performance
+For 10 participants, the main cost will be the media server's outgoing bandwidth.
+As an example, if the movie stream is 2 Mbps and the server forwards it to 9 viewers, the movie alone requires roughly 18 Mbps of outgoing media bandwidth.
+If 5 participants enable their cameras at 1 Mbps each, the server may need to forward up to 5 Mbps per camera-enabled viewer, depending on which feeds they subscribe to.
+This is why the SFU is useful: it avoids making the host upload 9 separate copies of the movie.
+7. The final architecture decision
+I would finalize the architecture as follows:
+	• 10 participants maximum per room.
+	• 5 simultaneous cameras maximum.
+	• WebRTC media server for movie, camera, and microphone streams.
+	• Socket.IO for room events and playback synchronization.
+	• Host-controlled playback with the ability to grant control to another participant.
+	• Local file selection in the browser, without requiring a movie upload to your website's permanent storage.
+	• Media server architecture that can be scaled independently from the application server.

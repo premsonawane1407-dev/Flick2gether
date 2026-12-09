@@ -1,0 +1,90 @@
+Website structure: pages and user journey
+For your movie-watching website, I recommend 8 main pages or screens, plus a few supporting dialogs and settings panels.
+You do not need to create 8 separate URLs. Some screens can share the same page and change depending on whether someone is creating a room, joining a room, or already watching a movie.
+The most important design principle is that the experience should feel like entering a private movie theater, not joining a video meeting.
+1. The complete user journey
+1. Homepage
+Create a room or join a friend's room
+2. Create room
+Host sets up the room
+3. Join room
+Guest opens invitation link
+4. Pre-room lobby
+Choose name, camera, microphone and confirm joining
+5. Movie theater
+Watch the movie, use meeting controls and chat
+6. End session
+Leave the room or end it for everyone
+The other two main screens are the waiting room and the room-ended screen, which handle situations where the host has not started yet or the session has finished.
+2. The 8 main pages or screens
+CoWatch - Watch Together — built with AI on Blink
+
+1. Homepage
+URL: /
+The starting point for everyone. Users can create a room, join with a room code, or open a shared invitation link. It should also explain the main features and how private rooms work.
+Host a virtual movie night with Kosmi – how to watch Netflix with friends online and video chat at the same time | South China Morning Post
+
+2. Create room
+URL: /create
+The host enters a room name, selects privacy settings, sets the participant limit, and creates the room. The system generates a unique invitation link and room code.
+Coral Glass - Virtual Movie Night- Netflix & Video Chat
+
+3. Join room
+URL: /join or /room/:id
+Guests can enter a room code or open a shared link. The page checks whether the room exists, is full, or requires a password.
+Upgrading to the latest Daily Prebuilt video chat
+
+4. Pre-room lobby
+URL: /room/:id/lobby
+Users choose their display name, test their camera and microphone, select their devices, and confirm their entry. The host can configure the room before starting.
+Switchboard Audio SDK
+
+5. Movie theater / streaming room
+URL: /room/:id
+The main experience. The movie fills the screen, with playback controls, microphone, camera, chat, reactions, and audience controls along the bottom. Camera layouts and the meeting panel are available here.
+Use the lobby
+
+6. Waiting room
+URL: /room/:id/waiting
+A guest sees this when the host has enabled a waiting room. The host can admit or reject participants. It also handles guests waiting for the host to start the session.
+Discord Wumpus on Couch, Stream ended - Download Free 3D model by levelonesucks [a30f384] - Sketchfab
+
+7. Session ended
+URL: /room/:id/ended
+Shown when the host ends the room or the session expires. Users can return home, create another room, or rejoin if the host reopens it.
+User Profile Settings | GeoPulse
+
+8. Account and settings
+URL: /settings
+Users manage their profile, preferred camera and microphone, notifications, privacy settings, and account information. This can be added after the core room experience.
+3. The streaming room itself needs multiple internal screens
+The movie theater is the most important screen, but it should not be a single static interface. It needs to respond to what the user is doing.
+Room state	What the user sees
+No movie loaded	A prompt to select a video, audio, or image file
+Movie playing	Full-screen movie with bottom controls
+Meeting opened	Movie with sidebar, floating cameras, or full meeting view
+Chat opened	Movie remains visible while the chat panel appears
+Host paused movie	Movie stays visible with a paused indicator
+Connection interrupted	Reconnecting indicator without leaving the room
+Host leaves	A message explaining that the host has left, with the option to wait or leave
+The same room URL can handle all of these states. You do not need a separate page for each one.
+4. Supporting dialogs and panels
+These are not separate pages, but they are important parts of the product.
+	• File picker: select a local movie, audio file, or image.
+	• Room settings: participant limit, privacy, and host permissions.
+	• Audience panel: participant list, camera status, and mute controls.
+	• Meeting layout selector: sidebar, floating, or full meeting.
+	• Chat panel: messages and reactions.
+	• Invite dialog: copy room link or room code.
+	• Leave/end confirmation: leave for yourself or end the room for everyone.
+	• Device settings: select camera, microphone, and speakers.
+5. What should be built first?
+I would develop the website in this order:
+	1. Homepage and create-room flow.
+	2. Join-room flow and pre-room lobby.
+	3. Basic streaming room with local movie playback.
+	4. WebRTC media streaming and playback synchronization.
+	5. Camera and microphone functionality.
+	6. Meeting layouts, chat, and reactions.
+	7. Waiting room, session-ended screen, and account settings.
+This gives you a working product early, while keeping the architecture ready for the complete experience.

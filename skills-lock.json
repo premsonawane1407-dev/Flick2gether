@@ -1,0 +1,187 @@
+{
+  "skills": {
+    "agent-browser": {
+      "computedHash": "c3d8b82b1b229c3697cf5f21b5202375a7e6aea21c7059ab30f0bc6972664a98",
+      "installMode": "copy",
+      "skillPath": "skills/agent-browser/SKILL.md",
+      "source": "vercel-labs/agent-browser",
+      "sourceType": "github"
+    },
+    "animate": {
+      "computedHash": "60613e9badee4110074d32e1f5d8bf63b720961c2acb9eefe962cd0e591e2e58",
+      "installMode": "copy",
+      "skillPath": "skills/animate/SKILL.md",
+      "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
+    "apple-design": {
+      "computedHash": "118d450c2d6ca54fee5f56cf8883fa3231bc2d917bb8f5a3f87488162c55fac9",
+      "installMode": "copy",
+      "skillPath": "skills/apple-design/SKILL.md",
+      "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
+    "design-taste-frontend": {
+      "computedHash": "4811fa09363daa1109a0b25451525c593eeb8eb8aa598e0e4a505502d72ab285",
+      "installMode": "copy",
+      "skillPath": "skills/taste-skill/SKILL.md",
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
+    },
+    "frontend-design": {
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "installMode": "copy",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "generative-media-director": {
+      "commit": "8cb23c8fb461b08ed9f6ab48b3c06033fe28b0be",
+      "computedHash": "14bbd12b0a11ae50173b64d851df1bbb45e1fe2a204d0dea142afbec9a91c2e5",
+      "skillPath": "skills/generative-media-director/SKILL.md",
+      "source": "frankxai/awesome-motion-design-agent-skills",
+      "sourceType": "github"
+    },
+    "gsap-core": {
+      "computedHash": "dfc8ba849fa8b81c8cc60964ee2a5fa8db4b2a2611801cf549a5b267b8284fa5",
+      "installMode": "copy",
+      "skillPath": "skills/gsap-core/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-frameworks": {
+      "computedHash": "25f2f1f85c3d7a6431623c50e894af58213cc96d4e6660564be80ca011b883f6",
+      "installMode": "copy",
+      "skillPath": "skills/gsap-frameworks/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-performance": {
+      "computedHash": "4dd4382cad329927a248fbe55c426901f2bf4f5c598db6ef5ec38c19861b829f",
+      "installMode": "copy",
+      "skillPath": "skills/gsap-performance/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-plugins": {
+      "computedHash": "328b52a98e9704c0349ba2cee23a6a92376c06b6b1fd3e60e5c20395b55e25e8",
+      "installMode": "copy",
+      "skillPath": "skills/gsap-plugins/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-react": {
+      "computedHash": "35fd08f2cbfc945f1a8cdd39e232882a19e27781a4043ee1bc71f65432f03389",
+      "installMode": "copy",
+      "skillPath": "skills/gsap-react/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-scrolltrigger": {
+      "computedHash": "c29c5a0fb1506a7f577fe68282eafc6df14b8d2b8ecd24f1f05836f5a0957b67",
+      "installMode": "copy",
+      "skillPath": "skills/gsap-scrolltrigger/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-timeline": {
+      "computedHash": "622140f48b7aa6bcf2f4d4c050b8fa20effa533688a1650854f5ffc1be169a0b",
+      "installMode": "copy",
+      "skillPath": "skills/gsap-timeline/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-utils": {
+      "computedHash": "d05b56284eea0118d481b8c673aff27cae66199282995bfe78315785f561002d",
+      "installMode": "copy",
+      "skillPath": "skills/gsap-utils/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "motion-design": {
+      "computedHash": "bf661a366f1a51e6ccee48f1b3addbc2e5b1bf69321d99157619fd4a52c1e0d7",
+      "installMode": "copy",
+      "skillPath": "skills/motion-design/SKILL.md",
+      "source": "LottieFiles/motion-design-skill",
+      "sourceType": "github"
+    },
+    "motion-director": {
+      "commit": "8cb23c8fb461b08ed9f6ab48b3c06033fe28b0be",
+      "computedHash": "f86ffb5d7f090428f2c224bb0c69a28758fe1c5fe90de6e37f07df8817ee9687",
+      "skillPath": "skills/motion-director/SKILL.md",
+      "source": "frankxai/awesome-motion-design-agent-skills",
+      "sourceType": "github"
+    },
+    "motion-ui": {
+      "commit": "9d4fb8265e2620b9054f7808204fee57b509f07f",
+      "computedHash": "e7de6e9e2b0cda1f432980ea9ff290d86385ae30001ce9b4568e0c6a6812a466",
+      "skillPath": "motion-ui/SKILL.md",
+      "source": "IPedrax/motion-ui",
+      "sourceType": "github"
+    },
+    "prism": {
+      "computedHash": "d54de416f573f1970c973a8aa93f13631cb58183dd5a400a2a4ee078a1d9a76e",
+      "installMode": "copy",
+      "skillPath": "SKILL.md",
+      "source": "GOODMAN-PRO/prism",
+      "sourceType": "github"
+    },
+    "remotion-video-agent": {
+      "commit": "8cb23c8fb461b08ed9f6ab48b3c06033fe28b0be",
+      "computedHash": "abf26f1d904a441f8ecb7194e6d4f3708d6b7048f74f0e600534dfec52a8b39a",
+      "skillPath": "skills/remotion-video-agent/SKILL.md",
+      "source": "frankxai/awesome-motion-design-agent-skills",
+      "sourceType": "github"
+    },
+    "site-motion-excellence-director": {
+      "commit": "8cb23c8fb461b08ed9f6ab48b3c06033fe28b0be",
+      "computedHash": "0b481a8ebcd9a8911674d73049c782a4dd6e7e0e8af9c0196d068ff8fc0af12c",
+      "skillPath": "skills/site-motion-excellence-director/SKILL.md",
+      "source": "frankxai/awesome-motion-design-agent-skills",
+      "sourceType": "github"
+    },
+    "supabase-postgres-best-practices": {
+      "computedHash": "3eb972c2d7c818e544e35cc33ea8d7147d4d78ae08142ef40037b0fbac7a2505",
+      "installMode": "copy",
+      "skillPath": "skills/supabase-postgres-best-practices/SKILL.md",
+      "source": "supabase/agent-skills",
+      "sourceType": "github"
+    },
+    "vercel-composition-patterns": {
+      "computedHash": "f711ed8b16162eaa712abbcdbbae6c926f86c57e60127735fecc3ad0dd85b3fa",
+      "installMode": "copy",
+      "skillPath": "skills/composition-patterns/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "computedHash": "7991ed4fbecdac23f47c1a40c243e00a212a9e7f3604db93959b3ae11dffe299",
+      "installMode": "copy",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "computedHash": "4f68ae07187fb0d1fb78c88b503d089da4cf5a9d9625d1f2e425b1590bf96d92",
+      "installMode": "copy",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "web-motion-auditor": {
+      "commit": "8cb23c8fb461b08ed9f6ab48b3c06033fe28b0be",
+      "computedHash": "65d2439e260527cc05002c92735cffaf74d39ca2cf71a5ece677773cfe899d9a",
+      "skillPath": "skills/web-motion-auditor/SKILL.md",
+      "source": "frankxai/awesome-motion-design-agent-skills",
+      "sourceType": "github"
+    },
+    "webapp-testing": {
+      "computedHash": "48cd9a742a59250edec6db89cf081ef5465f365e2133f6d6c5e29c380b754b7d",
+      "installMode": "copy",
+      "skillPath": "skills/webapp-testing/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

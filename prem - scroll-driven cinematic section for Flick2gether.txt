@@ -1,0 +1,93 @@
+note : not whole website identity , but just a part of segment of it 
+
+
+https://siena.film/  : ref image : siena1.png
+# Build an immersive scroll-driven cinematic section for Flick2gether
+
+Act as a senior creative frontend engineer and motion designer.
+
+Reference: https://siena.film/
+
+I particularly like the website's immersive scrolling experience, its cinematic transitions, and the way scrolling feels like navigating through a visual story.
+
+I want you to study the reference website's interaction patterns and recreate the underlying *design approach and interaction concept* for one dedicated section of Flick2gether.
+
+**Important:** Do NOT clone the entire Siena website. Do not copy its source code, assets, branding, layouts, or exact animations. Create an original experience inspired by its scroll-driven storytelling.
+
+## 1. Section concept — The Cinematic Journey
+
+Create a dedicated section titled:
+
+"Some stories are better shared."
+
+This section should introduce Flick2gether's movie-watching experience through a visually immersive, scroll-controlled movie showcase.
+
+## 2. Scroll-driven interaction
+
+- Create a full-screen or near-full-screen pinned section.
+- As the user scrolls, animate a collection of cinematic movie posters horizontally across the viewport.
+- The scroll position should directly control the animation progress.
+- Each poster should enter, become the main focus, and transition out smoothly.
+- Use layered depth, subtle perspective, scale changes, opacity transitions and carefully controlled motion.
+- The background atmosphere should transition subtly as the featured movie changes.
+- Introduce cinematic typography and short text descriptions alongside the featured artwork.
+- Include a clear progress indicator showing the user's position in the sequence.
+- The experience should feel continuous and intentional, not like separate slides.
+
+## 3. Visual direction
+
+The aesthetic should feel like a luxury private cinema:
+
+- Deep charcoal, near-black and muted burgundy.
+- Warm cinematic highlights and subtle projector-inspired lighting.
+- High-quality cinematic imagery.
+- Editorial typography with expressive serif headlines and clean sans-serif supporting text.
+- Subtle film grain and atmospheric depth.
+- Restrained glass-like UI elements where appropriate.
+
+Avoid generic SaaS cards, ordinary image grids, excessive gradients and unnecessary UI decoration.
+
+## 4. Motion and technical implementation
+
+- Use GSAP with ScrollTrigger for the pinned scroll sequence.
+- Use timelines and scrub-based animation so scrolling controls the animation naturally.
+- Ensure smooth transitions between featured posters.
+- Use transforms and opacity rather than expensive layout animations.
+- Avoid unnecessary WebGL or heavy 3D rendering.
+- If using 3D perspective, keep it lightweight.
+- Properly clean up and refresh ScrollTrigger instances in React.
+- Avoid scroll hijacking. Normal browser scrolling must remain intuitive.
+- Support touch scrolling on mobile.
+- Respect prefers-reduced-motion and provide a simplified experience for users who disable motion.
+
+## 5. Final transition
+
+At the end of the sequence, transition into a prominent message:
+
+"Your next movie night starts here."
+
+Include a beautifully designed **Create a Room** CTA that connects to the existing room creation flow.
+
+## 6. Implementation requirements
+
+Before coding:
+
+1. Inspect the existing Flick2gether codebase and identify the homepage structure.
+2. Identify the most appropriate position for this section.
+3. Reuse existing design tokens, components and routing wherever possible.
+4. Do not modify unrelated sections or existing functionality.
+5. Keep the implementation modular and maintainable.
+
+After implementation:
+
+- Test the entire scroll sequence in a real browser.
+- Check desktop, tablet and mobile layouts.
+- Test scrolling both forwards and backwards.
+- Check for layout jumps, scroll trapping, animation glitches and performance issues.
+- Refine the timing, spacing and transitions until the experience feels polished.
+
+**Creative direction:** I want this to feel like a memorable interactive film sequence on an award-winning creative studio website, not a standard product landing page. Prioritize visual storytelling, fluid motion and cinematic atmosphere while keeping the experience usable.
+
+
+A small implementation recommendation
+I'd use GSAP + ScrollTrigger for this particular section rather than trying to build everything with CSS animations.

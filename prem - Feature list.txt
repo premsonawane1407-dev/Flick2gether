@@ -1,0 +1,26 @@
+Core features — build first
+- Create private rooms and share invitation links
+- Select and stream video, audio, and image files from the host's device
+- Synchronized playback: play, pause, seek, and playback position
+- Live camera and microphone for all participants
+- Movie-first interface with hidden meeting panel
+- Sidebar, floating, and full meeting layouts
+- Participant list, mute controls, and host permissions
+- Room chat and basic emoji reactions
+
+Second phase — enhance the experience
+- Screen sharing and browser-based file selection
+- Picture slideshow and audio-only sessions
+- User accounts, profiles, and room history
+- Reconnect after network interruptions
+- Playback synchronization and connection quality indicators
+- Mobile-friendly controls and responsive layouts
+- Private rooms, waiting room, and participant removal
+
+Future features — optional
+- Public rooms and room discovery
+- Background blur and camera effects
+- Advanced reactions and animated emojis
+- Recording, if legally and technically supported
+- Multiple hosts and co-host permissions
+- Premium features and subscription plans

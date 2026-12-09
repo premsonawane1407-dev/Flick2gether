@@ -1,0 +1,146 @@
+Privacy policy and terms for your movie-watching website
+You can include a privacy policy and terms of service in your website from the beginning. But there is an important distinction:
+You can limit your legal exposure by designing the website responsibly and clearly explaining its rules. You cannot eliminate your legal obligations simply by placing a disclaimer on every page.
+For your project, the most important risks are copyrighted movies, live camera and microphone feeds, personal information, and the possibility of someone misusing the service.
+I recommend creating two separate legal documents:
+	• A Privacy Policy explaining what information you collect, how you use it, and how users can exercise their privacy rights.
+	• Terms of Service explaining what users are allowed to do, what responsibilities they accept, and how you handle violations.
+You should also make sure your actual website follows these documents. For example, saying that you do not store video does not help if your server actually records it.
+The following is a practical starting draft for your proposed service, assuming it is operated from India. It is not a substitute for a lawyer's review before a public launch.
+1. Where to place the documents
+You do not need to display the full policy and terms on every page. Make them permanently accessible from the footer and provide clear links at the points where users make important decisions.
+Page	Recommended placement
+Homepage	Footer links to Privacy Policy and Terms of Service
+Create room	Short notice beside the Create Room button
+Join room	Terms and privacy links before joining
+Pre-room lobby	Camera/microphone permission explanation and privacy link
+Streaming room	Privacy link in settings; visible recording notice if recording is ever added
+Waiting room	Short notice that the room is private and host-controlled
+Session ended	Footer links
+Account settings	Privacy controls, account deletion, and policy links
+For your first version, I would require users to accept the Terms of Service when they create or join a room. A separate privacy notice should explain the data processing before the user provides personal information or enables their camera and microphone.
+Do not rely on a single checkbox saying "I accept everything." The user should be able to read the documents, and camera/microphone access should be separately controlled by the browser.
+India's IT Rules require applicable intermediaries to prominently publish their rules, privacy policy, and user agreement. The exact obligations depend on how your service is classified. 
+
+Ministry of Information and Broadcasting+1
+2. Privacy Policy — starter draft
+Privacy Policy
+Effective date: [Insert date]
+Website: [Insert website name and URL]
+Operator: [Insert legal name and contact details]
+1. About this policy
+This Privacy Policy explains how [Website Name] collects, uses, stores, and protects information when you use our website, create or join a room, watch shared media, or communicate with other participants.
+2. Information we collect
+Depending on how you use the service, we may process:
+	• Account information: Your display name, email address, and account preferences, if you create an account.
+	• Room information: Room IDs, participant names, room settings, and connection status.
+	• Technical information: Browser type, device information, IP address, and diagnostic logs.
+	• Communications: Messages, reactions, and other information you choose to share in a room.
+	• Media information: Audio and video streams transmitted during a session, and media files you select for streaming.
+3. Camera, microphone, and shared files
+Camera and microphone access is controlled through your browser's permission settings.
+When you enable your camera or microphone, your audio or video is transmitted to other participants in the room. Other participants may be able to hear, see, or capture that content.
+When you select a local media file, the website processes it to provide the streaming service. We do not intentionally store selected media files permanently unless we clearly tell you otherwise.
+We do not promise that all media data is immediately erased from every system when a room ends. Temporary processing, technical logs, and service-provider systems may retain information for limited periods.
+4. How we use information
+We use information to:
+	• Create and operate rooms.
+	• Connect participants and synchronize playback.
+	• Provide audio, video, chat, and other requested features.
+	• Maintain security and prevent misuse.
+	• Diagnose technical issues and improve reliability.
+	• Comply with applicable legal obligations.
+5. Sharing information
+We may share necessary information with service providers that help us operate the website, such as hosting, media streaming, authentication, and security providers.
+We may also disclose information where required by applicable law or valid legal process.
+We do not sell personal information to advertisers.
+6. Retention and deletion
+We retain information only for as long as reasonably necessary for the purposes described in this policy, subject to applicable legal requirements.
+Room messages, technical logs, and account information may have different retention periods. We will publish or communicate those periods once they are finalized.
+7. Security
+We use reasonable technical and organizational safeguards to protect information. However, no internet transmission or storage system can be guaranteed to be completely secure.
+8. Your choices and rights
+Depending on applicable law, you may have rights to access, correct, delete, or withdraw consent for certain personal information.
+You may also control camera and microphone access through your browser settings.
+For privacy requests, contact: [Privacy contact email]
+9. Children
+The service is not intended for children under [insert minimum age]. If you believe a child has provided personal information in violation of this policy, contact us.
+10. Changes
+We may update this Privacy Policy as the service changes. The updated policy will be published with a revised effective date.
+11. Contact
+[Insert operator name, address, and privacy contact email]
+This draft is deliberately conservative. Before publishing it, replace the placeholders and confirm the actual data your application, database, hosting provider, and media server collect. In particular, do not claim that files are never stored unless your implementation and service providers support that claim.
+India's Digital Personal Data Protection Act and Rules establish requirements around transparency, consent, data minimization, security, and accountability. Some provisions have phased commencement dates, so you should plan for the requirements that will apply when you launch. 
+
+Press Information Bureau+2
+3. Terms of Service — starter draft
+Terms of Service
+Effective date: [Insert date]
+Website: [Insert website name and URL]
+By creating an account, creating a room, or joining a room, you agree to these Terms of Service.
+1. The service
+[Website Name] provides tools for users to create private rooms, share media, synchronize playback, and communicate through audio, video, chat, and reactions.
+Features may change or become unavailable as we develop and maintain the service.
+2. User responsibility for shared content
+You are responsible for the content, files, messages, and other information you choose to share, upload, or stream.
+You must have the necessary rights, permissions, and legal authority to share that content with other participants.
+You must not use the service to distribute copyrighted material without authorization or to violate another person's rights.
+3. Prohibited conduct
+You must not:
+	• Use the service to infringe copyright or other intellectual property rights.
+	• Share unlawful, abusive, threatening, or privacy-invasive content.
+	• Record, capture, or redistribute another participant's camera, microphone, or shared media without appropriate permission.
+	• Harass, impersonate, or threaten other participants.
+	• Attempt to interfere with the security, operation, or availability of the service.
+	• Use the service for any unlawful purpose.
+4. Private rooms and participant conduct
+Room creators are responsible for managing their rooms and participant permissions.
+Room creators may remove participants, restrict access, or end a session.
+Participants should only join rooms they are authorized to access.
+A private room is not a guarantee that its contents cannot be recorded, captured, or shared by another participant.
+5. Copyright complaints and content removal
+We may restrict access to content, suspend accounts, or terminate rooms where we reasonably believe the service is being misused or applicable law requires action.
+Copyright owners and authorized representatives may contact us at [Copyright contact email] with details of allegedly infringing content.
+We may request additional information, investigate complaints, and take appropriate action.
+6. Service availability
+We aim to provide a reliable service but do not guarantee uninterrupted availability, error-free operation, or compatibility with every device, browser, file format, or network.
+We may suspend or modify features for maintenance, security, legal compliance, or operational reasons.
+7. Limitation of liability
+To the extent permitted by applicable law, [Website Name] is not responsible for losses arising from interruptions, network failures, device incompatibility, or content shared by users.
+Nothing in these Terms excludes or limits liability that cannot lawfully be excluded or limited.
+8. Suspension and termination
+We may restrict or terminate access to the service where a user violates these Terms, creates a security risk, or uses the service unlawfully.
+You may stop using the service at any time.
+9. Changes to these Terms
+We may update these Terms as the service develops. We will publish the updated version with a revised effective date.
+10. Governing law
+These Terms are governed by the laws of India, subject to applicable legal requirements and the jurisdiction of competent courts.
+11. Contact
+[Insert operator name, address, and legal contact email]
+These terms are a useful foundation, but they should not be treated as a way to avoid all responsibility. India's IT Rules and copyright laws may impose obligations on services that facilitate user-shared content. 
+
+Ministry of Information and Broadcasting+2
+4. The exact disclaimer to put near the streaming controls
+For the movie player, I would use a short notice rather than a long legal paragraph.
+Example: Create room page
+Create your movie room
+Invite friends to watch together and enjoy a shared movie experience.
+I agree to the Terms of Service and have the rights needed to share the media I stream.
+Read our Privacy Policy to understand how we handle your information.
+Example only — replace these placeholder links with your actual policy pages.
+For the lobby, add this notice:
+Your camera and microphone will be shared with other participants when enabled. Other participants may be able to record or capture what they see or hear. Please only share content and information you are comfortable sharing.
+For the room itself, keep the privacy and terms links accessible in the settings panel. If you later add recording, screen sharing, or file uploads, provide additional notices at the moment those features are enabled.
+5. What actually reduces your legal risk
+The strongest protection is not a disclaimer. It is a combination of clear terms, responsible technical design, and compliance with applicable law.
+For your first release, I would make these requirements non-negotiable:
+	• Do not store or record movies, camera feeds, or microphone audio unless a feature explicitly requires it and users are informed.
+	• Make rooms private by default and use unguessable invitation links.
+	• Provide a way to report copyright infringement and abusive conduct.
+	• Have a process for removing infringing content and restricting repeat offenders.
+	• Keep only the personal information necessary to operate the service.
+	• Publish accurate retention periods and provide a privacy contact.
+	• Get legal review of your final terms and privacy policy before public launch.
+If your service qualifies as an intermediary under Indian law, you may need to meet additional due-diligence and grievance-handling requirements. The rules also restrict the sharing of infringing content. 
+
+Ministry of Information and Broadcasting+1

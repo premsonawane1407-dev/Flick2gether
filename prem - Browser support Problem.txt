@@ -1,0 +1,16 @@
+cant we build diff technology stacks to support diff browsers ?
+
+
+you can build different streaming methods for different browsers
+You do not need to maintain separate versions of your website. Instead, build one application with a common interface and a streaming layer that can choose the appropriate method.
+For example:
+Browser	Streaming approach
+Chrome / Edge	Use captureStream() to publish the movie through WebRTC.
+Firefox	Use captureStream() where supported, with a fallback if needed.
+Safari	Use a different streaming method if captureStream() is unavailable.
+The current browser support for captureStream() is uneven, especially in Safari, so your application should not assume that it is available everywhere. 
+
+MDN+1
+A practical fallback is to use a media server that accepts a different type of stream, or to let the host share their screen instead of capturing the video element.
+The key is to keep the movie player and room synchronization independent of the underlying streaming method. That way, switching from one streaming method to another does not change the user experience.
+I would start with Chrome and Edge as your first supported browsers, then add Firefox and Safari once the core streaming flow is stable.
