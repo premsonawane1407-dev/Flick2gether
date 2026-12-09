@@ -83,6 +83,7 @@ type ResponseLike = {
   statusCode: number;
   setHeader: (name: string, value: string) => void;
   end: (body?: string) => void;
+  once: (event: 'finish' | 'close', callback: () => void) => ResponseLike;
 };
 
 type Next = (error?: Error) => void;
@@ -1027,15 +1028,15 @@ export function setRoomApiEnvironment(environment: Record<string, string | undef
 
 export function handleRoomApiRequest(request: RoomApiRequest, response: RoomApiResponse): Promise<void> {
   return new Promise((resolve) => {
-    const originalEnd = response.end.bind(response);
     let completed = false;
-    response.end = (body?: string) => {
-      originalEnd(body);
+    const finish = () => {
       if (!completed) {
         completed = true;
         resolve();
       }
     };
+    response.once('finish', finish);
+    response.once('close', finish);
     try {
       middleware(request, response, () => respond(response, 404, { message: 'This room API route does not exist.' }));
     } catch (error) {
